@@ -216,6 +216,27 @@ class TestOptimizers(QiskitAlgorithmsTestCase):
         with self.assertRaises(RuntimeError):
             _ = SciPyOptimizer("SLSQP", options={"bounds": [(0.0, 1.0)]})
 
+    def test_sbplx(self):
+        """SBPLX minimizes a bounded quadratic within the evaluation budget."""
+        try:
+            optimizer = SBPLX(max_evals=2000)
+        except MissingOptionalLibraryError as ex:
+            self.skipTest(str(ex))
+
+        target = np.array([2.0, -0.5, 0.25])
+        calls = 0
+
+        def objective(x):
+            nonlocal calls
+            calls += 1
+            return np.sum((x - target) ** 2)
+
+        result = optimizer.minimize(objective, np.zeros(3), bounds=[(-1.0, 1.0)] * 3)
+        np.testing.assert_allclose(result.x, [1.0, -0.5, 0.25], atol=1e-5)
+        self.assertAlmostEqual(result.fun, 1.0)
+        self.assertEqual(result.nfev, calls)
+        self.assertLessEqual(calls, 2000)
+
     # ESCH and ISRES do not do well with rosen
     @data(
         (CRS, True),
@@ -224,7 +245,6 @@ class TestOptimizers(QiskitAlgorithmsTestCase):
         (CRS, False),
         (DIRECT_L, False),
         (DIRECT_L_RAND, False),
-        (SBPLX, True),
     )
     @unpack
     def test_nlopt(self, optimizer_cls, use_bound):
