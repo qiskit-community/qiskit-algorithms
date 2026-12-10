@@ -13,6 +13,7 @@
 """Tests for the UMDA optimizer."""
 
 import numpy as np
+from ddt import data, ddt
 from scipy.optimize import rosen
 
 from qiskit_algorithms.optimizers.umda import UMDA
@@ -20,6 +21,7 @@ from qiskit_algorithms.utils import algorithm_globals
 from test import QiskitAlgorithmsTestCase  # pylint: disable=wrong-import-order
 
 
+@ddt
 class TestUMDA(QiskitAlgorithmsTestCase):
     """Tests for the UMDA optimizer."""
 
@@ -65,6 +67,24 @@ class TestUMDA(QiskitAlgorithmsTestCase):
         self.assertIsNotNone(res.fun)
         self.assertEqual(len(res.x), len(x_0))
         np.testing.assert_array_almost_equal(res.x, [1.0] * len(x_0), decimal=2)
+
+    @data(1e12, 0.0, np.finfo(float).max)
+    def test_large_objective_values(self, offset):
+        """The incumbent is selected from the samples for any finite cost scale."""
+        optimizer = UMDA(maxiter=1, size_gen=20)
+        samples = []
+        algorithm_globals.random_seed = 42
+
+        def objective(x):
+            cost = offset + float(x @ x)
+            samples.append((x.copy(), cost))
+            return cost
+
+        result = optimizer.minimize(objective, [0.0])
+        self.assertEqual(result.fun, min(cost for _, cost in samples))
+        self.assertTrue(
+            any(cost == result.fun and np.array_equal(point, result.x) for point, cost in samples)
+        )
 
     def test_callback(self):
         """Test the callback."""

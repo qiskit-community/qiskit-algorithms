@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    UMDA now selects an evaluated point even when all objective values exceed
+    the previous finite initial best cost.
