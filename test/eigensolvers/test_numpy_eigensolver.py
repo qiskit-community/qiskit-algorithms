@@ -197,6 +197,20 @@ class TestNumPyEigensolver(QiskitAlgorithmsTestCase):
             result.aux_operators_evaluated[0]["zero_operator"][1].pop("variance"), 0.0
         )
 
+    def test_dense_eigenpairs(self):
+        """Check eigenvalues and residuals for general and Hermitian operators."""
+        for matrix, expected in (
+            ([[0, -1], [1, 0]], [1j, -1j]),
+            ([[1, 2], [0, 3]], [1, 3]),
+            ([[0, -1j], [1j, 0]], [-1, 1]),
+        ):
+            with self.subTest(matrix=matrix):
+                result = NumPyEigensolver(k=2).compute_eigenvalues(Operator(matrix))
+                for value in expected:
+                    self.assertLess(np.min(np.abs(result.eigenvalues - value)), 1e-12)
+                for value, state in zip(result.eigenvalues, result.eigenstates):
+                    np.testing.assert_allclose(matrix @ state.data, value * state.data, atol=1e-12)
+
     def test_pauli_op(self):
         """Test simple pauli operator"""
         algo = NumPyEigensolver(k=1)

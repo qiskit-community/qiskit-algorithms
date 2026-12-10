@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    The dense NumPy eigensolver now uses the general eigenvalue routine for
+    non-Hermitian operators, preserving complex eigenvalues and their eigenstates.
