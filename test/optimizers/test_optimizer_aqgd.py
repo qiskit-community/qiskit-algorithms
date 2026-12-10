@@ -47,6 +47,58 @@ class TestOptimizerAQGD(QiskitAlgorithmsTestCase):
         self.estimator = StatevectorEstimator()
         self.gradient = LinCombEstimatorGradient(self.estimator)
 
+    def test_final_objective_and_evaluation_count(self):
+        """The final value describes the returned point for both gradient paths."""
+        evaluated = []
+
+        def objective(x):
+            evaluated.append(x.copy())
+            return np.cos(x[0])
+
+        for use_jac in (True, False):
+            for budget in (0, 1, 3):
+                with self.subTest(use_jac=use_jac, budget=budget):
+                    evaluated.clear()
+                    jac = (lambda x: -np.sin(x)) if use_jac else None
+                    result = AQGD(maxiter=budget, momentum=0.0).minimize(objective, [1.0], jac)
+                    self.assertAlmostEqual(result.fun, np.cos(result.x[0]))
+                    self.assertEqual(result.nfev, len(evaluated))
+                    self.assertEqual(result.nfev, budget * (1 if use_jac else 3) + 1)
+
+    def test_final_objective_with_grouped_evaluations(self):
+        """Preserve the batch dimension for the final singleton evaluation."""
+
+        def objective(batch):
+            return np.cos(batch[:, 0])
+
+        result = AQGD(maxiter=1, max_evals_grouped=3).minimize(objective, [1.0])
+        self.assertAlmostEqual(result.fun, np.cos(result.x[0]))
+        self.assertEqual(result.nfev, 4)
+
+    def test_final_objective_after_parameter_convergence(self):
+        """A small final step can still change the objective."""
+        result = AQGD(maxiter=5, param_tol=1.0, eta=0.1, momentum=0.0).minimize(
+            lambda x: x[0], [1.0], jac=np.ones_like
+        )
+        self.assertAlmostEqual(result.x[0], 0.9)
+        self.assertAlmostEqual(result.fun, 0.9)
+        self.assertEqual(result.nfev, 2)
+
+    def test_objective_convergence_reuses_current_value(self):
+        """Stopping on an already evaluated point needs no extra objective call."""
+        points = []
+
+        def objective(x):
+            points.append(x.copy())
+            return 1.0
+
+        result = AQGD(maxiter=5, averaging=1, param_tol=0.0).minimize(
+            objective, [1.0], jac=np.ones_like
+        )
+        self.assertEqual(len(points), 2)
+        self.assertEqual(result.nfev, 2)
+        np.testing.assert_array_equal(result.x, points[-1])
+
     @slow_test
     def test_simple(self):
         """test AQGD optimizer with the parameters as single values."""
