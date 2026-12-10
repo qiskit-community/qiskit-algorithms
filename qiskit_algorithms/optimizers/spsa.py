@@ -344,13 +344,12 @@ class SPSA(Optimizer):
 
         avg_magnitudes /= steps
 
-        if modelspace:
-            a = target_magnitude / (avg_magnitudes**2)
-        else:
-            a = target_magnitude / avg_magnitudes
+        # Symmetric probes at a stationary point can give zero change on every trial.
+        with np.errstate(divide="ignore", over="ignore", under="ignore", invalid="ignore"):
+            scale = avg_magnitudes**2 if modelspace else avg_magnitudes
+            a = np.divide(target_magnitude, scale)
 
-        # compute the rescaling factor for correct first learning rate
-        if a < 1e-10:
+        if not np.isfinite(a) or a < 1e-10:
             warnings.warn(f"Calibration failed, using {target_magnitude} for `a`")
             a = target_magnitude
 
