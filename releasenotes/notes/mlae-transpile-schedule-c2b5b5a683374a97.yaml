@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    Maximum likelihood amplitude estimation now transpiles and samples every
+    circuit in its evaluation schedule when a transpiler is supplied.

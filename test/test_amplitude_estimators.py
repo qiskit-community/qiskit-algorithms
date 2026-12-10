@@ -425,6 +425,22 @@ class TestTranspiler(QiskitAlgorithmsTestCase):
 
         self.assertGreater(self.counts[0], 0)
 
+    @data([0], [0, 1, 2])
+    def test_mlae_transpiled_schedule(self, schedule):
+        """All scheduled circuits can be submitted to the sampler after transpilation."""
+        circuit = QuantumCircuit(1)
+        circuit.ry(0.8, 0)
+        problem = EstimationProblem(circuit, objective_qubits=[0])
+        estimator = MaximumLikelihoodAmplitudeEstimation(
+            schedule, sampler=StatevectorSampler(default_shots=512, seed=42), transpiler=self.pm
+        )
+        circuits = estimator.construct_circuits(problem, measurement=True)
+        self.assertIsInstance(circuits, list)
+        self.assertEqual([c.name for c in circuits], [f"qc_a_q_{k}" for k in schedule])
+        result = estimator.estimate(problem)
+        self.assertEqual(len(result.circuit_results), len(schedule))
+        self.assertAlmostEqual(result.estimation, np.sin(0.4) ** 2, delta=0.05)
+
     @unittest.skip("Won't pass until Qiskit/qiskit#14250 is fixed")
     def test_transpiler_mlae(self):
         """Test that the transpiler is called on MLAE"""
