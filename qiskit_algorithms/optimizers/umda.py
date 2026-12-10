@@ -1,6 +1,6 @@
 # This code is part of a Qiskit project.
 #
-# (C) Copyright IBM 2018, 2025.
+# (C) Copyright IBM 2018, 2026.
 #
 # This code is licensed under the Apache License, Version 2.0. You may
 # obtain a copy of this license in the LICENSE.txt file in the root directory
@@ -219,7 +219,7 @@ class UMDA(Optimizer):
             x0 = np.asarray([x0])
         self._n_variables = len(x0)
 
-        self._best_cost_global = 999999999999
+        self._best_cost_global = np.inf
         self._best_ind_global = None
         history = []
         self._evaluations = np.array(0)
