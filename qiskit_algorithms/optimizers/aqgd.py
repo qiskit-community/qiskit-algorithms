@@ -323,7 +323,7 @@ class AQGD(Optimizer):
         self._prev_param = None
         self._eval_count = 0  # function evaluations
 
-        objval = None
+        result = OptimizerResult()
         iter_count = 0
         logger.info("Initial Params: %s", params)
         epoch = 0
@@ -358,11 +358,11 @@ class AQGD(Optimizer):
                 # Check for objective convergence
                 converged = self._converged_objective(objval, self._tol, self._averaging)
                 if converged:
+                    result.fun = objval
                     break
 
                 # Update parameters and momentum
                 params, momentum = self._update(params, gradient, momentum, eta, mom_coeff)
-                objval = None  # The cached objective belongs to the point before the update.
             # end inner iteration
             # if converged, end iterating over epochs
             if converged:
@@ -370,16 +370,14 @@ class AQGD(Optimizer):
             epoch += 1
         # end epoch iteration
 
-        if objval is None:
+        if result.fun is None:
             if jac is None and self._max_evals_grouped > 1:
-                objval = np.asarray(fun(params[None, :])).item()
+                result.fun = np.asarray(fun(params[None, :])).item()
             else:
-                objval = fun(params)
+                result.fun = fun(params)
             self._eval_count += 1
 
-        result = OptimizerResult()
         result.x = params
-        result.fun = objval
         result.nfev = self._eval_count
         result.nit = iter_count
 
