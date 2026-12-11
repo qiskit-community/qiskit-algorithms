@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    AQGD now returns the objective value at its final parameters and includes
+    any final evaluation and calls made with a supplied gradient in its evaluation count.

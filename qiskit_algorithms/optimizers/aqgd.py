@@ -1,6 +1,6 @@
 # This code is part of a Qiskit project.
 #
-# (C) Copyright IBM 2019, 2024.
+# (C) Copyright IBM 2019, 2026.
 #
 # This code is licensed under the Apache License, Version 2.0. You may
 # obtain a copy of this license in the LICENSE.txt file in the root directory
@@ -323,6 +323,7 @@ class AQGD(Optimizer):
         self._prev_param = None
         self._eval_count = 0  # function evaluations
 
+        result = OptimizerResult()
         iter_count = 0
         logger.info("Initial Params: %s", params)
         epoch = 0
@@ -344,6 +345,7 @@ class AQGD(Optimizer):
                     objval, gradient = self._compute_objective_fn_and_gradient(params, fun)
                 else:
                     objval = fun(params)
+                    self._eval_count += 1
                     gradient = jac(params)  # type: ignore[assignment]
 
                 logger.info(
@@ -356,6 +358,7 @@ class AQGD(Optimizer):
                 # Check for objective convergence
                 converged = self._converged_objective(objval, self._tol, self._averaging)
                 if converged:
+                    result.fun = objval
                     break
 
                 # Update parameters and momentum
@@ -367,9 +370,14 @@ class AQGD(Optimizer):
             epoch += 1
         # end epoch iteration
 
-        result = OptimizerResult()
+        if result.fun is None:
+            if jac is None and self._max_evals_grouped > 1:
+                result.fun = np.asarray(fun(params[None, :])).item()
+            else:
+                result.fun = fun(params)
+            self._eval_count += 1
+
         result.x = params
-        result.fun = objval
         result.nfev = self._eval_count
         result.nit = iter_count
 
