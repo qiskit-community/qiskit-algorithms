@@ -342,12 +342,11 @@ class SPSA(Optimizer):
             delta = losses[2 * i] - losses[2 * i + 1]
             avg_magnitudes += np.abs(delta / (2 * c))
 
-        avg_magnitudes /= steps
-
+        scale = np.asarray(avg_magnitudes / steps).item()
+        if modelspace:
+            scale *= scale
         # Symmetric probes at a stationary point can give zero change on every trial.
-        with np.errstate(divide="ignore", over="ignore", under="ignore", invalid="ignore"):
-            scale = avg_magnitudes**2 if modelspace else avg_magnitudes
-            a = np.divide(target_magnitude, scale)
+        a = float(target_magnitude) / scale if scale != 0 else 0.0
 
         if not np.isfinite(a) or a < 1e-10:
             warnings.warn(f"Calibration failed, using {target_magnitude} for `a`")
