@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    The forward Euler solver takes the requested number of steps and finishes at
+    the specified time. Dense output follows the Euler step through its endpoint.

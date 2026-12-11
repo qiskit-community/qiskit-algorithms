@@ -13,9 +13,7 @@
 
 from collections.abc import Callable, Sequence
 
-import numpy as np
-from scipy.integrate import OdeSolver
-from scipy.integrate._ivp.base import ConstantDenseOutput
+from scipy.integrate import DenseOutput, OdeSolver
 
 
 class ForwardEulerSolver(OdeSolver):
@@ -54,7 +52,13 @@ class ForwardEulerSolver(OdeSolver):
                 Generally determined by a derived solver class capabilities. Default is False.
             num_t_steps: Number of time steps for the forward Euler method.
         """
+        if num_t_steps < 1:
+            raise ValueError("num_t_steps must be positive.")
+        self._start = t0
+        self._num_steps = num_t_steps
         self._y_old = None
+        self._slope = None
+        self._step_index = 0
         self._step_length = (t_bound - t0) / num_t_steps
         super().__init__(function, t0, y0, t_bound, vectorized, support_complex)
 
@@ -63,12 +67,33 @@ class ForwardEulerSolver(OdeSolver):
         Takes an Euler step.
         """
         try:
+            self._step_index += 1
+            next_t = (
+                self.t_bound
+                if self._step_index == self._num_steps
+                else self._start + self._step_index * self._step_length
+            )
             self._y_old = self.y
-            self.y = list(np.add(self.y, self._step_length * self.fun(self.t, self.y)))
-            self.t += self._step_length
+            self._slope = self.fun(self.t, self.y)
+            self.y = self.y + (next_t - self.t) * self._slope
+            self.t = next_t
             return True, None
         except Exception as ex:  # pylint: disable=broad-except
             return False, f"Unknown ODE solver error: {str(ex)}."
 
     def _dense_output_impl(self):
-        return ConstantDenseOutput(self.t_old, self.t, self._y_old)
+        return _EulerDenseOutput(self.t_old, self.t, self._y_old, self._slope)
+
+
+class _EulerDenseOutput(DenseOutput):
+    """Linear extension of a single forward Euler step."""
+
+    def __init__(self, t_old, t, y_old, slope):
+        super().__init__(t_old, t)
+        self._y_old = y_old
+        self._slope = slope
+
+    def _call_impl(self, t):
+        if t.ndim == 0:
+            return self._y_old + (t - self.t_old) * self._slope
+        return self._y_old[:, None] + (t - self.t_old) * self._slope[:, None]
