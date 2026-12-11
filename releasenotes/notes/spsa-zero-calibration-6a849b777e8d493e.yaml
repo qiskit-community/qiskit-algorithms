@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    SPSA falls back to a finite learning rate when symmetric calibration probes
+    have identical objective values, including at an exact quadratic minimum.

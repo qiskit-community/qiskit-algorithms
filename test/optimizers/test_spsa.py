@@ -79,6 +79,22 @@ class TestSPSA(QiskitAlgorithmsTestCase):
         with self.subTest("check number of function calls"):
             self.assertEqual(result.nfev, expected_nfev)  # function evaluations
 
+    @data(False, True)
+    def test_zero_calibration_magnitude(self, modelspace):
+        """Zero symmetric differences yield a finite learning-rate schedule."""
+        with np.errstate(all="raise"), self.assertWarnsRegex(UserWarning, "Calibration failed"):
+            learning_rate, _ = SPSA.calibrate(
+                lambda x: x @ x, np.zeros(2), target_magnitude=0.3, modelspace=modelspace
+            )
+            self.assertAlmostEqual(next(learning_rate()), 0.3)
+
+    def test_minimize_from_quadratic_minimum(self):
+        """A zero gradient at the exact minimum leaves the iterate there."""
+        with np.errstate(all="raise"), self.assertWarnsRegex(UserWarning, "Calibration failed"):
+            result = SPSA(maxiter=3).minimize(lambda x: x @ x, np.zeros(2))
+        np.testing.assert_array_equal(result.x, [0.0, 0.0])
+        self.assertEqual(result.fun, 0.0)
+
     def test_recalibrate_at_optimize(self):
         """Test SPSA calibrates anew upon each optimization run, if no auto-calibration is set."""
 
