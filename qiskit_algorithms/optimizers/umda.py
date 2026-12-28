@@ -1,6 +1,6 @@
 # This code is part of a Qiskit project.
 #
-# (C) Copyright IBM 2018, 2025.
+# (C) Copyright IBM 2018, 2026.
 #
 # This code is licensed under the Apache License, Version 2.0. You may
 # obtain a copy of this license in the LICENSE.txt file in the root directory
@@ -221,7 +221,7 @@ class UMDA(Optimizer):
 
         self._best_cost_global = 999999999999
         self._best_ind_global = None
-        history = []
+        nfev = 0
         self._evaluations = np.array(0)
 
         self._vector = self._initialization()
@@ -233,12 +233,12 @@ class UMDA(Optimizer):
 
         for _ in range(self._maxiter):
             self._check_generation(fun)
+            nfev += len(self._evaluations)
             self._truncation()
             self._update_vector()
 
             best_mae_local: float = min(self._evaluations)
 
-            history.append(best_mae_local)
             best_ind_local = np.where(self._evaluations == best_mae_local)[0][0]
             best_ind_local = self._generation[best_ind_local]
 
@@ -254,15 +254,13 @@ class UMDA(Optimizer):
                     break
 
             if self.callback is not None:
-                self.callback(
-                    len(history) * self._size_gen, self._best_ind_global, self._best_cost_global
-                )
+                self.callback(nfev, self._best_ind_global, self._best_cost_global)
 
             self._new_generation()
 
         result.x = self._best_ind_global
         result.fun = self._best_cost_global
-        result.nfev = len(history) * self._size_gen
+        result.nfev = nfev
 
         return result
 
