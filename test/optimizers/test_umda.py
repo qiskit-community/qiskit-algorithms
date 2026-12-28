@@ -66,6 +66,29 @@ class TestUMDA(QiskitAlgorithmsTestCase):
         self.assertEqual(len(res.x), len(x_0))
         np.testing.assert_array_almost_equal(res.x, [1.0] * len(x_0), decimal=2)
 
+    def test_nfev(self):
+        """Test that nfev counts every call of the objective function."""
+        algorithm_globals.random_seed = 12345
+        calls = 0
+        reported, actual = [], []
+
+        def objective(x):
+            nonlocal calls
+            calls += 1
+            return float(np.dot(x, x))
+
+        def callback(nfev, *_):
+            reported.append(nfev)
+            actual.append(calls)
+
+        # Later generations also evaluate the individuals carried over from the previous one.
+        optimizer = UMDA(maxiter=3, size_gen=20, callback=callback)
+        result = optimizer.minimize(objective, x0=np.zeros(2))
+
+        self.assertGreater(len(reported), 1)
+        self.assertEqual(reported, actual)
+        self.assertEqual(result.nfev, calls)
+
     def test_callback(self):
         """Test the callback."""
 

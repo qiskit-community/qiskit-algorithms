@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    Fixed the number of function evaluations that :class:`.UMDA` reports in
+    :attr:`.OptimizerResult.nfev` and passes to its callback. The individuals carried over
+    from the previous generation are evaluated again, but were not counted.
