@@ -507,7 +507,7 @@ def _fisher_confint(
     confint = np.real(result.estimation) + normal_quantile / np.sqrt(fisher_information) * np.array(
         [-1, 1]
     )
-    return result.post_processing(confint[0]), result.post_processing(confint[1])
+    return confint[0], confint[1]
 
 
 def _likelihood_ratio_confint(
@@ -556,9 +556,7 @@ def _likelihood_ratio_confint(
     # to still provide a valid result use safe_min/max which
     # then yield [0, pi/2]
     confint = [_safe_min(above_thres, default=0), _safe_max(above_thres, default=np.pi / 2)]
-    mapped_confint = cast(
-        tuple[float, float], tuple(result.post_processing(np.sin(bound) ** 2) for bound in confint)
-    )
+    mapped_confint = cast(tuple[float, float], tuple(np.sin(bound) ** 2 for bound in confint))
 
     return mapped_confint
 

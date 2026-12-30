@@ -363,6 +363,36 @@ class TestSineIntegral(QiskitAlgorithmsTestCase):
             np.testing.assert_array_almost_equal(np.asarray(confint), expected_confint, decimal=1)
             self.assertTrue(confint[0] <= getattr(result, key) <= confint[1])
 
+    @idata(["likelihood_ratio", "fisher", "observed_fisher"])
+    def test_mlae_confidence_interval_post_processing(self, kind):
+        """Test the post-processing is applied to the MLAE confidence interval exactly once."""
+
+        def post_processing(value):
+            return 10 * value + 1
+
+        problems = [
+            EstimationProblem(SineIntegral(3), objective_qubits=[3], post_processing=function)
+            for function in (None, post_processing)
+        ]
+        qae = MaximumLikelihoodAmplitudeEstimation(3)
+        results = []
+        for problem in problems:
+            qae.sampler = self._sampler_shots()
+            results.append(qae.estimate(problem))
+        plain, scaled = results
+
+        interval = qae.compute_confidence_interval(plain, 0.05, kind)
+        np.testing.assert_allclose(qae.compute_confidence_interval(scaled, 0.05, kind), interval)
+        np.testing.assert_allclose(
+            qae.compute_confidence_interval(scaled, 0.05, kind, apply_post_processing=True),
+            [post_processing(value) for value in interval],
+        )
+        np.testing.assert_allclose(scaled.confidence_interval, plain.confidence_interval)
+        np.testing.assert_allclose(
+            scaled.confidence_interval_processed,
+            [post_processing(value) for value in plain.confidence_interval],
+        )
+
     def test_iqae_confidence_intervals(self):
         """End-to-end test for the IQAE confidence interval."""
         n = 3
