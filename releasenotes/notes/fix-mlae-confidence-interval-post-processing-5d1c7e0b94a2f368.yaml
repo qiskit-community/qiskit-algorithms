@@ -1,0 +1,8 @@
+---
+fixes:
+  - |
+    Fixed :class:`.MaximumLikelihoodAmplitudeEstimation` applying the post-processing of the
+    :class:`.EstimationProblem` twice to ``confidence_interval_processed`` and once to
+    ``confidence_interval``. The latter is no longer post-processed, and
+    :meth:`.MaximumLikelihoodAmplitudeEstimation.compute_confidence_interval` only applies the
+    post-processing if ``apply_post_processing`` is set.
